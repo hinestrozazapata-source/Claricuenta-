@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "AuditProfile": {
+      "title": "AuditProfile",
+      "description": "Configuración privada del perfil de auditoría financiera y parámetros de cuota alimentaria o presupuesto del usuario.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario autenticado."
+        },
+        "holderName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nombre del titular de la cuenta o progenitor responsable."
+        },
+        "auditMode": {
+          "type": "string",
+          "enum": ["cuota_alimentaria", "personal", "mixto"],
+          "description": "Enfoque principal de la auditoría financiera."
+        },
+        "beneficiaryName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nombre del menor o núcleo familiar beneficiario."
+        },
+        "coParentName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nombre del otro progenitor o contraparte para reembolsos compartidos."
+        },
+        "monthlyQuota": {
+          "type": "number",
+          "description": "Cuota alimentaria mensual pactada o meta de presupuesto mensual."
+        },
+        "sharedSplitPercent": {
+          "type": "number",
+          "description": "Porcentaje correspondiente a la contraparte en gastos extraordinarios (0-100)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["COP", "USD", "MXN", "EUR"],
+          "description": "Código ISO de moneda para visualización y reportes."
+        },
+        "demoSeeded": {
+          "type": "boolean",
+          "description": "Indicador para evitar cargas duplicadas de datos de ejemplo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación asignada por el servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de última actualización asignada por el servidor."
+        }
+      },
+      "required": [
+        "ownerId",
+        "holderName",
+        "auditMode",
+        "beneficiaryName",
+        "coParentName",
+        "monthlyQuota",
+        "sharedSplitPercent",
+        "currency",
+        "demoSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Movimiento financiero auditado vinculado a factura, recibo o evidencia verificable.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario del movimiento."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Fecha del gasto en formato YYYY-MM-DD."
+        },
+        "merchant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Nombre del establecimiento, colegio, clínica o proveedor."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Detalle de los artículos o conceptos pagados."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Valor total del gasto en la moneda configurada."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Alimentación",
+            "Educación",
+            "Salud y EPS",
+            "Vestuario",
+            "Vivienda y Servicios",
+            "Transporte",
+            "Recreación",
+            "Deudas y Compromisos",
+            "Otros"
+          ],
+          "description": "Categoría financiera del movimiento."
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["cuota_ordinaria", "extraordinario_compartido", "personal"],
+          "description": "Alcance del gasto dentro de la auditoría."
+        },
+        "documentType": {
+          "type": "string",
+          "enum": [
+            "factura_electronica",
+            "recibo_fisico",
+            "comprobante_transferencia",
+            "foto_evidencia",
+            "sin_soporte"
+          ],
+          "description": "Tipo de soporte documental adjunto."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Número de factura electrónica, consecutivo o referencia de pago."
+        },
+        "hasEvidence": {
+          "type": "boolean",
+          "description": "Indica si el movimiento cuenta con soporte escaneado o adjunto."
+        },
+        "evidenceId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Identificador local del archivo de evidencia."
+        },
+        "evidenceName": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Nombre del archivo original de evidencia."
+        },
+        "evidenceHash": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Huella criptográfica SHA-256 de la evidencia para integridad."
+        },
+        "splitPercent": {
+          "type": "number",
+          "description": "Porcentaje compartible/reembolsable del gasto (0-100)."
+        },
+        "reimbursementStatus": {
+          "type": "string",
+          "enum": ["no_aplica", "pendiente", "reembolsado"],
+          "description": "Estado de reembolso para gastos extraordinarios compartidos."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Observaciones adicionales o anotaciones de auditoría."
+        },
+        "aiClassified": {
+          "type": "boolean",
+          "description": "Indica si el soporte fue extraído y clasificado automáticamente."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación del servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de última actualización del servidor."
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "merchant",
+        "description",
+        "amount",
+        "category",
+        "scope",
+        "documentType",
+        "invoiceNumber",
+        "hasEvidence",
+        "evidenceId",
+        "evidenceName",
+        "evidenceHash",
+        "splitPercent",
+        "reimbursementStatus",
+        "notes",
+        "aiClassified",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AuditProfile" },
+      "description": "Perfil privado de configuración de auditoría financiera propiedad exclusiva de userId."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Subcolección de movimientos financieros auditados pertenecientes a userId."
+    }
+  }
+}

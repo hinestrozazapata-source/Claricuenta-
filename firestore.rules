@@ -1,0 +1,284 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAuditMode(val) {
+      return val is string && val in ['cuota_alimentaria', 'personal', 'mixto'];
+    }
+
+    function isValidCurrency(val) {
+      return val is string && val in ['COP', 'USD', 'MXN', 'EUR'];
+    }
+
+    function isValidCategory(val) {
+      return val is string && val in [
+        'Alimentación',
+        'Educación',
+        'Salud y EPS',
+        'Vestuario',
+        'Vivienda y Servicios',
+        'Transporte',
+        'Recreación',
+        'Deudas y Compromisos',
+        'Otros'
+      ];
+    }
+
+    function isValidScope(val) {
+      return val is string && val in ['cuota_ordinaria', 'extraordinario_compartido', 'personal'];
+    }
+
+    function isValidDocumentType(val) {
+      return val is string && val in [
+        'factura_electronica',
+        'recibo_fisico',
+        'comprobante_transferencia',
+        'foto_evidencia',
+        'sin_soporte'
+      ];
+    }
+
+    function isValidReimbursementStatus(val) {
+      return val is string && val in ['no_aplica', 'pendiente', 'reembolsado'];
+    }
+
+    function isValidAuditProfile(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'holderName',
+          'auditMode',
+          'beneficiaryName',
+          'coParentName',
+          'monthlyQuota',
+          'sharedSplitPercent',
+          'currency',
+          'demoSeeded',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'holderName',
+          'auditMode',
+          'beneficiaryName',
+          'coParentName',
+          'monthlyQuota',
+          'sharedSplitPercent',
+          'currency',
+          'demoSeeded',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.holderName is string && data.holderName.size() <= 120
+        && isValidAuditMode(data.auditMode)
+        && data.beneficiaryName is string && data.beneficiaryName.size() <= 120
+        && data.coParentName is string && data.coParentName.size() <= 120
+        && data.monthlyQuota is number && data.monthlyQuota >= 0 && data.monthlyQuota <= 10000000000
+        && data.sharedSplitPercent is number && data.sharedSplitPercent >= 0 && data.sharedSplitPercent <= 100
+        && isValidCurrency(data.currency)
+        && data.demoSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'date',
+          'merchant',
+          'description',
+          'amount',
+          'category',
+          'scope',
+          'documentType',
+          'invoiceNumber',
+          'hasEvidence',
+          'evidenceId',
+          'evidenceName',
+          'evidenceHash',
+          'splitPercent',
+          'reimbursementStatus',
+          'notes',
+          'aiClassified',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'date',
+          'merchant',
+          'description',
+          'amount',
+          'category',
+          'scope',
+          'documentType',
+          'invoiceNumber',
+          'hasEvidence',
+          'evidenceId',
+          'evidenceName',
+          'evidenceHash',
+          'splitPercent',
+          'reimbursementStatus',
+          'notes',
+          'aiClassified',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.merchant is string && data.merchant.size() >= 1 && data.merchant.size() <= 140
+        && data.description is string && data.description.size() <= 500
+        && data.amount is number && data.amount > 0 && data.amount <= 10000000000
+        && isValidCategory(data.category)
+        && isValidScope(data.scope)
+        && isValidDocumentType(data.documentType)
+        && data.invoiceNumber is string && data.invoiceNumber.size() <= 80
+        && data.hasEvidence is bool
+        && data.evidenceId is string && data.evidenceId.size() <= 128
+        && data.evidenceName is string && data.evidenceName.size() <= 160
+        && data.evidenceHash is string && data.evidenceHash.size() <= 64
+        && data.splitPercent is number && data.splitPercent >= 0 && data.splitPercent <= 100
+        && isValidReimbursementStatus(data.reimbursementStatus)
+        && data.notes is string && data.notes.size() <= 600
+        && data.aiClassified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidAuditProfile(incoming())
+        && incoming().ownerId == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidAuditProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'holderName',
+            'auditMode',
+            'beneficiaryName',
+            'coParentName',
+            'monthlyQuota',
+            'sharedSplitPercent',
+            'currency',
+            'updatedAt'
+          ])
+          ||
+          (existing().demoSeeded == false
+            && incoming().demoSeeded == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['demoSeeded', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+
+      match /expenses/{expenseId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isOwner(userId)
+          && isValidExpense(incoming())
+          && incoming().ownerId == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isOwner(userId)
+          && isValidExpense(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            (existing().reimbursementStatus != 'reembolsado'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'date',
+                'merchant',
+                'description',
+                'amount',
+                'category',
+                'scope',
+                'documentType',
+                'invoiceNumber',
+                'hasEvidence',
+                'evidenceId',
+                'evidenceName',
+                'evidenceHash',
+                'splitPercent',
+                'reimbursementStatus',
+                'notes',
+                'aiClassified',
+                'updatedAt'
+              ]))
+            ||
+            (existing().reimbursementStatus == 'reembolsado'
+              && incoming().reimbursementStatus == 'reembolsado'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

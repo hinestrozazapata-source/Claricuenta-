@@ -1,0 +1,6 @@
+{
+  "name": "ClariCuenta",
+  "description": "Plataforma de auditoría financiera y control de gastos con escaneo inteligente de facturas, evidencias verificables, cuota alimentaria, reportes mensuales y anuales en PDF y Excel.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
